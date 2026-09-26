@@ -131,6 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
         
         SharedPreferences prefs = await SharedPreferences.getInstance();
         await prefs.setString('access_token', token);
+        await prefs.setString('user_email', _emailController.text);
         if (role != null) {
           await prefs.setString('user_role', role);
         }
@@ -212,6 +213,12 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
   bool _inCall = false;
 
   @override
+  void initState() {
+    super.initState();
+    _joinLiveKit();
+  }
+
+  @override
   void dispose() {
     _room?.disconnect();
     super.dispose();
@@ -236,7 +243,12 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
     setState(() => _loading = true);
     try {
       // Determine room from email or just default to ngo_3
-      String roomName = 'ngo_3'; 
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      String? email = prefs.getString('user_email');
+      String roomName = 'ngo_1';
+      if (email != null && email.contains('ngo2')) roomName = 'ngo_2';
+      if (email != null && email.contains('ngo3')) roomName = 'ngo_3';
+
       // Fetch token
       final response = await http.get(
         Uri.parse('$kApiBase/api/livekit/token?room=$roomName'),
@@ -795,6 +807,12 @@ class _CameraScreenState extends State<CameraScreen> {
         setState(() => _status = "Offline mode: Will sync when connection is restored.");
       }
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _joinLiveKit();
   }
 
   @override
