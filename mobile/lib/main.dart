@@ -1,5 +1,6 @@
 // ignore_for_file: dead_code
 import 'dart:io';
+import 'dart:async';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
@@ -213,6 +214,9 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
   Room? _room;
   bool _inCall = false;
   VideoTrack? _localVideoTrack;
+  bool _incomingCall = false;
+  Timer? _pollTimer;
+
   
 
 
@@ -225,6 +229,7 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _room?.disconnect();
     
     super.dispose();
@@ -233,6 +238,7 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
 
 
   Future<void> _logout(BuildContext context) async {
+    _pollTimer?.cancel();
     _room?.disconnect();
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.remove('access_token');
@@ -330,16 +336,22 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
           children: [
             
             if (!_inCall) ...[
-              const Icon(Icons.video_call, size: 80, color: Colors.blue),
-              const SizedBox(height: 10),
-              const Text('Ready for Surprise VC', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.call),
-                label: const Text('Accept Incoming Surprise VC'),
-                onPressed: _joinLiveKit,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-              ),
+              if (_incomingCall) ...[
+                const Icon(Icons.ring_volume, size: 80, color: Colors.red),
+                const SizedBox(height: 10),
+                const Text('🚨 INCOMING SURPRISE VC 🚨', style: TextStyle(fontSize: 20, color: Colors.red, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  icon: const Icon(Icons.call),
+                  label: const Text('Accept Incoming Surprise VC'),
+                  onPressed: _joinLiveKit,
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                ),
+              ] else ...[
+                const Icon(Icons.security, size: 80, color: Colors.blue),
+                const SizedBox(height: 10),
+                const Text('Standby. No active calls.', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              ]
             ] else ...[
               const Text('🟢 Live Video Call Active', style: TextStyle(fontSize: 20, color: Colors.green, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),

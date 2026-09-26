@@ -328,3 +328,23 @@ def upload_compliance_images():
     # process_ai_pipeline.delay(filepath, upload_type)
     
     return jsonify({"msg": f"{upload_type} uploaded successfully, AI pipeline processing."}), 201
+
+@bp.route('/api/livekit/request_call', methods=['POST'])
+@jwt_required()
+def request_call():
+    room = request.json.get('room')
+    from . import db
+    import redis
+    r = redis.Redis(host='redis', port=6379, db=0)
+    # Set active call for 60 seconds
+    r.set(f"active_call_{room}", "1", ex=60)
+    return jsonify({"msg": "Call requested"})
+
+@bp.route('/api/livekit/check_call', methods=['GET'])
+@jwt_required()
+def check_call():
+    room = request.args.get('room')
+    import redis
+    r = redis.Redis(host='redis', port=6379, db=0)
+    active = r.get(f"active_call_{room}")
+    return jsonify({"active": active is not None})

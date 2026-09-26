@@ -12,7 +12,7 @@ const CommandCentre = () => {
 
   useEffect(() => {
     const apiBase = `http://${window.location.hostname}:5000`;
-    axios.get(`${apiBase}/api/livekit/token?room=command_centre`)
+    axios.get(`${apiBase}/api/livekit/token?room=ngo_1`)
       .then(res => setLiveKitToken(res.data.token))
       .catch(() => setTokenError('Could not fetch LiveKit token. Ensure you are logged in and the backend is running.'));
   }, []);
@@ -50,7 +50,16 @@ const CommandCentre = () => {
               <option value="ngo_3">NGO 3</option>
             </select>
             <button
-              onClick={() => setJoinVC(!joinVC)}
+              onClick={() => {
+                setJoinVC(!joinVC);
+                if (!joinVC) {
+                  const apiBase = `http://${window.location.hostname}:5000`;
+                  const room = document.querySelector('select')?.value || 'ngo_1';
+                  axios.post(`${apiBase}/api/livekit/request_call`, {room}, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                  }).catch(console.error);
+                }
+              }}
               className="hover:bg-red-600 text-white font-bold py-2 px-4 transition-colors"
             >
               {joinVC ? 'Leave VC' : 'Initiate VC'}
