@@ -56,7 +56,7 @@ const CommandCentre = () => {
                   const apiBase = `http://${window.location.hostname}:5000`;
                   const room = document.querySelector('select')?.value || 'ngo_1';
                   axios.post(`${apiBase}/api/livekit/request_call`, {room}, {
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
                   }).catch(console.error);
                 }
               }}
