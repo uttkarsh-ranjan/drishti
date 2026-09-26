@@ -8,6 +8,9 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
+
+import 'package:livekit_client/livekit_client.dart';
+
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -204,7 +207,18 @@ class NgoAdminScreen extends StatefulWidget {
 }
 
 class _NgoAdminScreenState extends State<NgoAdminScreen> {
+  bool _loading = false;
+  Room? _room;
+  bool _inCall = false;
+
+  @override
+  void dispose() {
+    _room?.disconnect();
+    super.dispose();
+  }
+
   Future<void> _logout(BuildContext context) async {
+    _room?.disconnect();
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.remove('access_token');
     await prefs.remove('user_role');
@@ -218,29 +232,47 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
     }
   }
 
+  Future<void> _joinLiveKit() async {
+    setState(() => _loading = true);
+    try {
+      // Determine room from email or just default to ngo_3
+      String roomName = 'ngo_3'; 
+      // Fetch token
+      final response = await http.get(
+        Uri.parse('$kApiBase/api/livekit/token?room=$roomName'),
+        headers: {'Authorization': 'Bearer $jwtToken'}
+      );
+      final token = jsonDecode(response.body)['token'];
+      
+      _room = Room();
+      await _room!.connect('wss://livekit.drishti.gov.in', token);
+      await _room!.localParticipant?.setCameraEnabled(true);
+      await _room!.localParticipant?.setMicrophoneEnabled(true);
+      
+      if (mounted) setState(() => _inCall = true);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to join VC: $e')));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _uploadImage(String type) async {
     try {
       final picker = ImagePicker();
       final pickedFile = await picker.pickImage(source: ImageSource.camera);
       if (pickedFile == null) return;
       
-      var request = http.MultipartRequest(
-        'POST',
-        Uri.parse('$kApiBase/api/evidence/upload'),
-      );
-      
-      if (jwtToken != null) {
-        request.headers['Authorization'] = 'Bearer $jwtToken';
-      }
-      
+      var request = http.MultipartRequest('POST', Uri.parse('$kApiBase/api/evidence/upload'));
+      if (jwtToken != null) request.headers['Authorization'] = 'Bearer $jwtToken';
       request.fields['type'] = type;
       request.files.add(await http.MultipartFile.fromPath('media', pickedFile.path));
       
       var response = await request.send();
-      if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 202) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Uploaded $type successfully')));
       } else {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: ${response.statusCode}')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed')));
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
@@ -260,12 +292,36 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.video_call, size: 100, color: Colors.blue),
-            const SizedBox(height: 20),
-            const Text('Ready to receive VC', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            const Text('Connecting to LiveKit room...'),
+            
+            if (!_inCall) ...[
+              const Icon(Icons.video_call, size: 80, color: Colors.blue),
+              const SizedBox(height: 10),
+              const Text('Ready for Surprise VC', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.call),
+                label: const Text('Join Live Video Call'),
+                onPressed: _joinLiveKit,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+              ),
+            ] else ...[
+              const Text('🟢 Live Video Call Active', style: TextStyle(fontSize: 20, color: Colors.green, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.call_end),
+                label: const Text('Leave Call'),
+                onPressed: () {
+                  _room?.disconnect();
+                  setState(() => _inCall = false);
+                },
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+              ),
+            ],
             const SizedBox(height: 30),
+            const Divider(),
+            const SizedBox(height: 10),
+            const Text('Compliance Uploads', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
             ElevatedButton(
               onPressed: () => _uploadImage('facial_attendance'),
               child: const Text('Upload Facial Attendance'),
