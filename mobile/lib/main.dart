@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:livekit_client/livekit_client.dart';
 
+
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -211,18 +212,25 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
   bool _loading = false;
   Room? _room;
   bool _inCall = false;
+  VideoTrack? _localVideoTrack;
+  
+
 
   @override
   void initState() {
     super.initState();
+    
     _joinLiveKit();
   }
 
   @override
   void dispose() {
     _room?.disconnect();
+    
     super.dispose();
   }
+
+
 
   Future<void> _logout(BuildContext context) async {
     _room?.disconnect();
@@ -260,6 +268,22 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
       await _room!.connect('ws://192.168.0.85:7880', token);
       await _room!.localParticipant?.setCameraEnabled(true);
       await _room!.localParticipant?.setMicrophoneEnabled(true);
+      
+      _room!.localParticipant?.videoTrackPublications.forEach((trackPub) {
+        if (trackPub.track != null) {
+          setState(() {
+            _localVideoTrack = trackPub.track as VideoTrack;
+          });
+        }
+      });
+      
+      _room!.events.listen((event) {
+        if (event is LocalTrackPublishedEvent && event.publication.track is VideoTrack) {
+          if (mounted) setState(() => _localVideoTrack = event.publication.track as VideoTrack);
+        } else if (event is LocalTrackUnpublishedEvent && event.publication.track is VideoTrack) {
+          if (mounted) setState(() => _localVideoTrack = null);
+        }
+      });
       
       if (mounted) setState(() => _inCall = true);
     } catch (e) {
@@ -318,6 +342,14 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
               ),
             ] else ...[
               const Text('🟢 Live Video Call Active', style: TextStyle(fontSize: 20, color: Colors.green, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              if (_localVideoTrack != null)
+                Container(
+                  width: 200,
+                  height: 300,
+                  decoration: BoxDecoration(border: Border.all(color: Colors.green, width: 2)),
+                  child: VideoTrackRenderer(_localVideoTrack!),
+                ),
               const SizedBox(height: 10),
               ElevatedButton.icon(
                 icon: const Icon(Icons.call_end),

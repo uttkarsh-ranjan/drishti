@@ -149,7 +149,7 @@ def submit_evidence():
 
     # 3. Zero-Trust Check: Haversine Geo-fence
     assignment = Assignment.query.get(assignment_id)
-    if not assignment or assignment.inspector_id != current_user_id:
+    if not assignment or str(assignment.inspector_id) != str(current_user_id):
         return jsonify({"msg": "Invalid assignment."}), 400
         
     institution = Institution.query.get(assignment.institution_id)
