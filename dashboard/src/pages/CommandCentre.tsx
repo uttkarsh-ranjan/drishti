@@ -3,7 +3,7 @@ import { LiveKitRoom, VideoConference, RoomAudioRenderer } from '@livekit/compon
 import '@livekit/components-styles';
 import axios from 'axios';
 
-const LIVEKIT_SERVER_URL = 'wss://livekit.drishti.gov.in';
+const LIVEKIT_SERVER_URL = 'ws://192.168.0.85:7880';
 
 const CommandCentre = () => {
   const [liveKitToken, setLiveKitToken] = useState<string | null>(null);

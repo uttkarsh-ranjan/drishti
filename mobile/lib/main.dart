@@ -257,7 +257,7 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
       final token = jsonDecode(response.body)['token'];
       
       _room = Room();
-      await _room!.connect('wss://livekit.drishti.gov.in', token);
+      await _room!.connect('ws://192.168.0.85:7880', token);
       await _room!.localParticipant?.setCameraEnabled(true);
       await _room!.localParticipant?.setMicrophoneEnabled(true);
       
@@ -278,7 +278,7 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
       var request = http.MultipartRequest('POST', Uri.parse('$kApiBase/api/evidence/upload'));
       if (jwtToken != null) request.headers['Authorization'] = 'Bearer $jwtToken';
       request.fields['type'] = type;
-      request.files.add(await http.MultipartFile.fromPath('media', pickedFile.path));
+      request.files.add(await http.MultipartFile.fromPath('file', pickedFile.path));
       
       var response = await request.send();
       if (response.statusCode == 200 || response.statusCode == 201) {
