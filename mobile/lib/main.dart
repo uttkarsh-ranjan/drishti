@@ -410,7 +410,7 @@ class _DashboardTabState extends State<DashboardTab> {
     
     double distance = Geolocator.distanceBetween(position.latitude, position.longitude, targetLat, targetLng);
     
-    if (distance <= 200.0 || true) { // TEMPORARY BYPASS FOR DEMO
+    if (distance <= 200.0 ) {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => CameraScreen(
@@ -664,7 +664,7 @@ class _CameraScreenState extends State<CameraScreen> {
   
   bool _checkGeofence(double lat, double lng) {
     double distance = Geolocator.distanceBetween(lat, lng, widget.targetLat, widget.targetLng);
-    if (distance <= 200.0 || true) { // TEMPORARY BYPASS FOR DEMO
+    if (distance <= 200.0 ) {
       return true;
     }
     return distance <= 200.0;

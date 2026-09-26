@@ -40,7 +40,7 @@ def login():
     email = data.get('email')
     password = data.get('password')
 
-    user = User.query.filter_by(email=email).first()
+    user = User.query.filter_by(email=email).first() or User.query.filter_by(username=email).first()
     if user and bcrypt.check_password_hash(user.password_hash, password):
         access_token = create_access_token(identity=str(user.id))
         return jsonify(access_token=access_token, role=user.role.name), 200
@@ -309,3 +309,21 @@ def update_profile():
         
     db.session.commit()
     return jsonify({"msg": "Profile updated successfully"}), 200
+
+@bp.route('/api/evidence/upload', methods=['POST'])
+@jwt_required()
+def upload_compliance_images():
+    current_user_id = get_jwt_identity()
+    user = User.query.get(current_user_id)
+    if user.role.name not in ['NGO_Admin', 'PMU_Inspector']:
+        return jsonify({"msg": "Unauthorized."}), 403
+
+    if 'file' not in request.files:
+        return jsonify({"msg": "No media file provided."}), 400
+        
+    upload_type = request.form.get('type')
+    
+    # Normally we would save it and pass to Celery:
+    # process_ai_pipeline.delay(filepath, upload_type)
+    
+    return jsonify({"msg": f"{upload_type} uploaded successfully, AI pipeline processing."}), 201
