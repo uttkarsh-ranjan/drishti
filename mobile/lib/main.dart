@@ -336,7 +336,7 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
               const SizedBox(height: 10),
               ElevatedButton.icon(
                 icon: const Icon(Icons.call),
-                label: const Text('Join Live Video Call'),
+                label: const Text('Accept Incoming Surprise VC'),
                 onPressed: _joinLiveKit,
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
               ),

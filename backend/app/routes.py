@@ -1,3 +1,4 @@
+from datetime import datetime
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from .models import db, User, Role, Assignment, Institution, InspectionLog, Anomaly
@@ -176,7 +177,7 @@ def submit_evidence():
         inspector_gps=inspector_point,
         distance_from_centroid=distance,
         evidence_hash=submitted_hash,
-        capture_time=exif_datetime,
+        capture_time=exif_datetime or datetime.utcnow(),
         status='Accepted'
     )
     
