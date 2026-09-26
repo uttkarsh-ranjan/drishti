@@ -810,12 +810,6 @@ class _CameraScreenState extends State<CameraScreen> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    _joinLiveKit();
-  }
-
-  @override
   void dispose() {
     _controller?.dispose();
     super.dispose();
