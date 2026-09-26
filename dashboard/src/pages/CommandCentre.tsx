@@ -77,7 +77,7 @@ const CommandCentre = () => {
       {/* Surprise VC Room */}
       {joinVC && liveKitToken && (
         <div className="mb-8 bg-black rounded-lg overflow-hidden shadow-lg" style={{ height: '400px' }}>
-          <LiveKitRoom serverUrl={LIVEKIT_SERVER_URL} token={liveKitToken} connect={true}>
+          <LiveKitRoom serverUrl={LIVEKIT_SERVER_URL} token={liveKitToken} connect={true} className="w-full h-full" style={{ display: 'flex', height: '100%', flexDirection: 'column' }} data-lk-theme="default">
             <VideoConference />
             <RoomAudioRenderer />
           </LiveKitRoom>

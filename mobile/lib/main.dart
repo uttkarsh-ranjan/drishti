@@ -223,8 +223,33 @@ class _NgoAdminScreenState extends State<NgoAdminScreen> {
   @override
   void initState() {
     super.initState();
-    
-    _joinLiveKit();
+    _startPolling();
+  }
+
+  void _startPolling() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? email = prefs.getString('user_email');
+    String roomName = 'ngo_1';
+    if (email != null && email.contains('ngo2')) roomName = 'ngo_2';
+    if (email != null && email.contains('ngo3')) roomName = 'ngo_3';
+
+    _pollTimer = Timer.periodic(const Duration(seconds: 3), (timer) async {
+      if (_inCall) return;
+      try {
+        final response = await http.get(
+          Uri.parse('$kApiBase/api/livekit/check_call?room=$roomName'),
+          headers: {'Authorization': 'Bearer $jwtToken'}
+        );
+        if (response.statusCode == 200) {
+            final active = jsonDecode(response.body)['active'];
+            if (mounted && active != _incomingCall) {
+              setState(() => _incomingCall = active);
+            }
+        }
+      } catch (e) {
+        // ignore
+      }
+    });
   }
 
   @override
